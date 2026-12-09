@@ -6,6 +6,16 @@ All notable changes to the Electrification Bus specification: the data models, c
 
 Entries are tagged with the affected artifact and a category (Added / Changed / Renamed / Deprecated / Removed / Fixed). The commit hash in parentheses links each entry to git history. Formal releases and version tags will begin once the specification stabilizes.
 
+## 2026-12-09
+
+### Added
+
+- **data-model/distribution-enclosure** (0.14 -> 0.15): **`info/breaker-position`**, so a load circuit on a multi-load breaker can say which part of the breaker it occupies. The document already described the idea in prose, as a "manufacturer-specific sub-position label (top / bottom / inside / outside)" a load circuit MAY carry, but named no property, so there was nothing for a publisher to publish or a consumer to read.
+
+  It matters wherever a multi-load breaker is modelled as a feed circuit with load circuits, because the load circuits are then distinguishable only by name and rating. A consumer judging a reading against the breakers behind it cannot tell which load is the tandem's top breaker and which the bottom, and on a tandem-quad cannot tell the two-pole load from the two single-pole ones. The value is a string enum, `TOP`, `BOTTOM`, `INSIDE` or `OUTSIDE`, and the catalog states which values each arrangement uses, since they follow the breaker's construction rather than the panel's geometry.
+
+  A circuit that occupies its whole breaker **omits** the property rather than publishing a whole-breaker value. The alternative, an `ALL`-style value on every circuit, would put a retained property on every ordinary single-pole and two-pole circuit in a fleet to carry no information. The cost of omitting is that absence conflates "occupies the whole breaker" with "position unknown"; a consumer that needs to separate them reads `connection/fed-by-device-id`, which a load circuit always publishes and a whole-breaker circuit does not.
+
 ## 2026-08-20
 
 ### Added
