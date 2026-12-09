@@ -1,8 +1,8 @@
 # Electrification Bus Distribution Enclosure Data Model Specification
 
 **Status:** DRAFT
-**Version:** 0.14
-**Date:** 2026-08-20
+**Version:** 0.15
+**Date:** 2026-12-09
 **Authors:** Don Jackson
 
 ## Overview
@@ -230,13 +230,22 @@ A circuit hosted in an enclosure occupies one or more physical positions ("space
 | Property ID | Datatype | Unit | Req | Description |
 |---|---|---|---|---|
 | `spaces` | string | — | SHOULD | Multi-valued (comma-separated) list of the physical panel position(s) the circuit occupies. |
+| `breaker-position` | string | — | MAY | Which part of a multi-load breaker this circuit occupies, as an enum: `TOP`, `BOTTOM`, `INSIDE` or `OUTSIDE`. Published only by a load circuit that occupies part of its breaker; omitted when a circuit occupies the whole breaker, which is every ordinary single-pole and two-pole breaker. |
 
 For an ordinary breaker the mapping is direct, read together with `breaker/poles` (the electrical pole count):
 
 - **Single-pole**: one space, e.g. `spaces = "5"`, `breaker/poles = 1`.
 - **Two-pole (240 V)**: the two occupied spaces, e.g. `spaces = "7,9"`, `breaker/poles = 2`.
 
-A **multi-load breaker** (a *tandem* sharing one space, or a *quad* across a two-space footprint) is modelled as described in [`circuit.md` §"Multi-load breakers"](circuit.md#multi-load-breakers-tandem-and-quad): a **feed circuit** carries the shared `meter` and `switch` and occupies the space(s), and one **load circuit per load** carries its own `breaker`, is `fed-by` the feed circuit, and has no independent meter or switch. The feed circuit publishes `info/spaces` for the shared footprint (`"3"` for a tandem, `"7,9"` for a quad); each load circuit is located by its `fed-by` reference and MAY carry a manufacturer-specific sub-position label (top / bottom / inside / outside).
+A **multi-load breaker** (a *tandem* sharing one space, or a *quad* across a two-space footprint) is modelled as described in [`circuit.md` §"Multi-load breakers"](circuit.md#multi-load-breakers-tandem-and-quad): a **feed circuit** carries the shared `meter` and `switch` and occupies the space(s), and one **load circuit per load** carries its own `breaker`, is `fed-by` the feed circuit, and has no independent meter or switch. The feed circuit publishes `info/spaces` for the shared footprint (`"3"` for a tandem, `"7,9"` for a quad); each load circuit is located by its `fed-by` reference and MAY publish `info/breaker-position` to say which part of the breaker it occupies.
+
+`info/breaker-position` takes the position the manufacturer stamps on the package, so the values follow the breaker's construction rather than the panel's geometry:
+
+- **Tandem** (two loads in one space): `TOP` and `BOTTOM`.
+- **Quad** (two two-pole loads across two spaces): `INSIDE` and `OUTSIDE`, the inside pair being the one nearer the package's center line.
+- **Tandem-quad** (a two-pole load with a single-pole load either side of it): `TOP`, `INSIDE` and `BOTTOM`, where `INSIDE` is the two-pole load.
+
+A circuit that occupies its whole breaker omits the property: a publisher that emitted a whole-breaker value on every ordinary circuit would add a retained property per circuit to say nothing. Absence therefore means either that the circuit occupies the whole breaker or that the publisher does not know the position, and a consumer that needs to tell those apart uses the presence of `connection/fed-by-device-id`, which a load circuit always publishes.
 
 "Space" is the panel slot, numbered per the manufacturer's convention (typically odd positions on the left bus and even on the right, or sequential). It is distinct from the electrical pole count (`breaker/poles`) and from the metering and switching granularity, which for a multi-load breaker is the feed circuit, not the individual load.
 
